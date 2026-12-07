@@ -400,29 +400,46 @@ def render_print_page(w, body_html="", full_text=False):
 for reading on the web and in print. The original file is also available alongside this PDF.</p>
 <div class="fulltext">{body_html}</div>"""
 
+    doi_block = ""
+    if w.get("doi"):
+        doi_block = (f'<p class="doi"><b>DOI</b> '
+                     f'<a href="https://doi.org/{esc(w["doi"])}">{esc(w["doi"])}</a> &middot; permanently archived '
+                     f'on Zenodo &middot; also free at <a href="{SITE}/writing/{w["slug"]}.html">'
+                     f'{SITE}/writing/{w["slug"]}.html</a></p>')
+
+    # The cover is a citation sheet, not the article: keep a readable excerpt so
+    # it stays on one page. The complete abstract is on the work page and in the
+    # full text below.
+    cover_abstract = clean_inline(w["abstract"])
+    if len(cover_abstract) > 480:
+        cover_abstract = cover_abstract[:480].rsplit(" ", 1)[0].rstrip(",;:.") + " \u2026"
+
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <title>{esc(w['title'])}</title>
 <style>
-  @page {{ size: A4; margin: 20mm 18mm; }}
+  @page {{ size: A4; margin: 16mm 15mm; }}
   * {{ box-sizing: border-box; }}
-  body {{ font-family: Georgia, 'Times New Roman', serif; color:#2b1d30; line-height:1.62; margin:0; font-size:11.2pt; }}
-  .rule-top {{ height:5px; background:linear-gradient(90deg,#C5A880,#D9C2D3,#D2DBCE); margin-bottom:22px; }}
+  body {{ font-family: Georgia, 'Times New Roman', serif; color:#2b1d30; line-height:1.5; margin:0; font-size:10.3pt; }}
+  .rule-top {{ height:5px; background:linear-gradient(90deg,#C5A880,#D9C2D3,#D2DBCE); margin-bottom:18px; }}
   .kicker {{ font-family:'Poppins',Arial,sans-serif; font-size:8pt; letter-spacing:.2em; text-transform:uppercase; color:#8E5572; font-weight:600; }}
-  h1 {{ font-size:20pt; line-height:1.22; margin:8px 0 6px; font-weight:700; }}
-  .sub {{ font-size:11pt; color:#6B5470; font-style:italic; margin:0 0 14px; }}
-  .authors {{ border-top:1px solid #e2d7c9; border-bottom:1px solid #e2d7c9; padding:12px 0; margin:16px 0 6px; font-size:10.4pt; }}
-  .authors .co {{ color:#6B5470; font-size:9.6pt; }}
-  .meta {{ display:flex; flex-wrap:wrap; gap:6px 28px; font-size:9.4pt; margin:14px 0 22px; color:#4a3550; }}
-  .hook {{ font-size:11.6pt; font-style:italic; color:#8E5572; border-left:3px solid #C5A880; padding:6px 0 6px 14px; margin:18px 0 22px; }}
-  h2 {{ font-size:12.4pt; margin:24px 0 8px; padding-bottom:5px; border-bottom:1px solid #e2d7c9; }}
-  .abstract {{ background:#FAF6F0; border:1px solid #eee2d3; padding:16px 18px; }}
-  .kwrow {{ margin-top:14px; }}
-  .kw {{ display:inline-block; font-family:'Poppins',Arial,sans-serif; font-size:8pt; border:1px solid #d9c9b4;
-         border-radius:999px; padding:3px 10px; margin:0 5px 5px 0; color:#6B5470; }}
-  .cite {{ font-size:9.4pt; background:#fff; border:1px solid #eee2d3; padding:10px 14px; margin:8px 0; }}
-  .citelbl {{ font-family:'Poppins',Arial,sans-serif; font-size:7.4pt; letter-spacing:.16em; text-transform:uppercase; color:#8E5572; font-weight:600; }}
-  .foot {{ margin-top:30px; padding-top:12px; border-top:1px solid #e2d7c9; font-size:8.6pt; color:#6B5470;
+  h1 {{ font-size:17pt; line-height:1.18; margin:7px 0 5px; font-weight:700; }}
+  .sub {{ font-size:10.8pt; color:#6B5470; font-style:italic; margin:0 0 11px; }}
+  .authors {{ border-top:1px solid #e2d7c9; border-bottom:1px solid #e2d7c9; padding:9px 0; margin:12px 0 4px; font-size:10.2pt; }}
+  .authors .co {{ color:#6B5470; font-size:9.4pt; }}
+  .meta {{ display:flex; flex-wrap:wrap; gap:4px 24px; font-size:9.2pt; margin:10px 0 16px; color:#4a3550; }}
+  .hook {{ font-size:10.4pt; font-style:italic; color:#8E5572; border-left:3px solid #C5A880; padding:4px 0 4px 12px; margin:10px 0 13px; }}
+  h2 {{ font-size:11.4pt; margin:14px 0 5px; padding-bottom:3px; border-bottom:1px solid #e2d7c9; }}
+  .abstract {{ background:#FAF6F0; border:1px solid #eee2d3; padding:10px 12px; font-size:9.9pt; }}
+  .kwrow {{ margin-top:11px; }}
+  .kw {{ display:inline-block; font-family:'Poppins',Arial,sans-serif; font-size:7.8pt; border:1px solid #d9c9b4;
+         border-radius:999px; padding:2px 9px; margin:0 4px 4px 0; color:#6B5470; }}
+  .cite {{ font-size:8.8pt; background:#fff; border:1px solid #eee2d3; padding:7px 10px; margin:5px 0; }}
+  .citelbl {{ font-family:'Poppins',Arial,sans-serif; font-size:7.2pt; letter-spacing:.16em; text-transform:uppercase; color:#8E5572; font-weight:600; }}
+  .doi {{ font-size:9pt; color:#4a3550; margin:11px 0 0; line-height:1.5; }}
+  .doi b {{ font-family:'Poppins',Arial,sans-serif; font-size:7.2pt; letter-spacing:.16em; text-transform:uppercase; color:#8E5572; }}
+  .doi a {{ color:#8E5572; text-decoration:none; }}
+  .foot {{ margin-top:13px; padding-top:7px; border-top:1px solid #e2d7c9; font-size:8.4pt; color:#6B5470;
            font-family:'Poppins',Arial,sans-serif; }}
   .foot a {{ color:#8E5572; }}
   .pagebreak {{ page-break-before: always; break-before: page; }}
@@ -440,11 +457,12 @@ for reading on the web and in print. The original file is also available alongsi
 <div class="meta">{''.join(details)}</div>
 <div class="hook">{esc(w['hook'])}</div>
 <h2>Abstract</h2>
-<div class="abstract"><p>{esc(w['abstract'])}</p>
+<div class="abstract"><p>{esc(cover_abstract)}</p>
 <div class="kwrow">{kw}</div></div>
 <h2>Cite this work</h2>
 <div class="citelbl">APA 7th</div><div class="cite">{esc(cite_apa(w))}</div>
 <div class="citelbl">Vancouver</div><div class="cite">{esc(cite_vancouver(w))}</div>
+{doi_block}
 {body_block}
 <div class="foot">
   Open-access copy published by the author at {SITE}/writing/{w['slug']}.html<br>
@@ -738,6 +756,37 @@ def build_library_json():
     return data
 
 
+def finalize_pdf(path, w, cover_pages=0):
+    """Give every download real metadata and bookmarks, whatever produced it.
+
+    PDFs rendered by headless Chrome arrive with only the browser's own
+    metadata: 'HeadlessChrome' as creator, no title, no author, no DOI. A file
+    that leaves this site and lands in a reference manager, a repository or a
+    student's downloads folder should describe itself, so the fields are
+    written here for every work, merged or rendered.
+    """
+    from pypdf import PdfReader, PdfWriter
+    reader = PdfReader(path)
+    writer = PdfWriter()
+    for page in reader.pages:
+        writer.add_page(page)
+    keywords = list(w.get("keywords", []))
+    if w.get("doi"):
+        keywords.append(f"DOI {w['doi']}")
+    writer.add_metadata({
+        "/Title": w["title"],
+        "/Author": AUTHOR["name"],
+        "/Subject": clean_inline(w["abstract"])[:250],
+        "/Keywords": "; ".join(keywords),
+        "/Creator": "Dr. Nidhi Patel open-access publications",
+    })
+    writer.add_outline_item("Cover & abstract", 0)
+    if cover_pages and len(reader.pages) > cover_pages:
+        writer.add_outline_item("Full text", cover_pages)
+    with open(path, "wb") as f:
+        writer.write(f)
+
+
 def build_pdfs():
     """Render each work to a full-text open-access PDF using headless Chrome.
 
@@ -781,22 +830,21 @@ def build_pdfs():
             continue
 
         try:
+            cover_pages = 0
             if is_pdf:
                 from pypdf import PdfReader, PdfWriter
                 writer = PdfWriter()
-                for page in PdfReader(cover).pages:
+                cover_reader = PdfReader(cover)
+                for page in cover_reader.pages:
                     writer.add_page(page)
+                cover_pages = len(cover_reader.pages)
                 for page in PdfReader(src_path).pages:
                     writer.add_page(page)
-                writer.add_metadata({
-                    "/Title": w["title"], "/Author": AUTHOR["name"],
-                    "/Subject": clean_inline(w["abstract"])[:250], "/Keywords": "; ".join(w.get("keywords", [])),
-                    "/Creator": "Dr. Nidhi Patel open-access publications",
-                })
                 with open(final, "wb") as f:
                     writer.write(f)
             else:
                 shutil.copy2(cover, final)
+            finalize_pdf(final, w, cover_pages)
             made.append(w["slug"])
         except Exception as e:
             failed.append((w["slug"], f"merge failed: {e}"))
